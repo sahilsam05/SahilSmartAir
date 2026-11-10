@@ -1,7 +1,5 @@
 # SahilSmartAir
 
-# SmartAir – IoT Room Air Quality Monitoring System
-
 ## About the Project
 
 SmartAir is an individual IoT project I am developing as part of my Software Development course at Dundalk Institute of Technology.
