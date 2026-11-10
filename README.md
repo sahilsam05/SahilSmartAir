@@ -1,69 +1,96 @@
 # SahilSmartAir
 
-Indoor Air Quality Monitoring System
+# SmartAir – IoT Room Air Quality Monitoring System
 
-About the Project
+## About the Project
 
-This project involves developing a simple IoT system that monitors indoor air quality and displays the results through a mobile app.
+SmartAir is an individual IoT project I am developing as part of my Software Development course at Dundalk Institute of Technology.
 
-The aim is to collect information about the air in a room and make it easier for users to understand their indoor environment. The system will use a Raspberry Pi 5 to collect sensor readings, focusing on carbon dioxide (CO₂) levels, temperature, and humidity.
+The aim of the project is to create a room air-quality monitoring system that can collect environmental readings using sensors connected to a Raspberry Pi 5. These readings will then be sent to a web application where users can view the current conditions in a room.
 
-The mobile app will allow users to view these readings and better understand the conditions in their room. The goal is to help users identify when indoor conditions might need attention, taking into account that different people may have different needs.
+I wanted to build something practical that could be useful in everyday life, particularly for monitoring indoor environments such as bedrooms, offices and study spaces.
 
-Project Goals
+The system will monitor air quality, temperature and humidity, allowing users to get a better understanding of their indoor environment.
 
-The main goals of this project are to:
+## Main Features
 
-Monitor indoor CO₂ levels using a sensor.
+The planned features include:
 
-Measure the temperature and humidity of the room.
+- Monitoring equivalent CO₂ (eCO₂) levels.
+- Measuring temperature.
+- Measuring humidity.
+- Monitoring TVOC (Total Volatile Organic Compounds).
+- Displaying sensor readings through a web dashboard.
+- Storing historical readings in a database.
+- Displaying graphs to show changes in environmental conditions over time.
+- Providing warnings when readings reach certain thresholds.
+- Secure access to the web application.
 
-Use a Raspberry Pi 5 to collect and process sensor readings.
+## Hardware
 
-Display the collected data through a mobile app.
+The hardware being used for this project includes:
 
-Help users understand indoor air conditions through clear and easy-to-read information.
+| Component | Purpose |
+|---|---|
+| Raspberry Pi 5 | Main IoT device used to collect and process sensor data |
+| ENS160 | Measures air-quality indicators, including TVOC and equivalent CO₂ |
+| AHT21 | Measures temperature and humidity |
+| Jumper wires | Connect the sensor module to the Raspberry Pi |
 
-Explore how IoT technology can be used to monitor indoor environments.
+### Important note about CO₂ measurements
 
-Identify when CO₂ levels, temperature, or humidity may require attention.
+The ENS160 sensor provides an equivalent CO₂ (eCO₂) reading rather than directly measuring actual CO₂ concentration.
 
-Hardware
+The project will therefore display eCO₂ readings and clearly identify them as estimates. It should not be treated as a direct measurement of real CO₂ levels.
 
-The main hardware components for this project include:
+## Technologies
 
-Raspberry Pi 5 – The main device responsible for collecting sensor readings and running the system.
+The following technologies are planned for the application:
 
-CO₂ sensor – Measures carbon dioxide levels in the surrounding air.
+| Technology | Usage |
+|---|---|
+| Python | Main programming language |
+| FastAPI | Backend and web application |
+| HTML | Dashboard structure |
+| CSS | Dashboard styling |
+| JavaScript | Interactive dashboard features and graphs |
+| SQLite | Database for storing sensor readings |
+| MQTT | Communication between the IoT device and web server |
+| AWS | Hosting the web application |
+| Apache / Nginx | Web server |
+| GitHub | Version control and project development |
 
-Temperature and humidity sensor – Measures the room's temperature and humidity.
+## How the System Will Work
 
-Jumper wires and connecting components – Used to connect the sensors to the Raspberry Pi 5.
+The system is designed to work through the following process:
 
-Power supply – Provides power to the Raspberry Pi and the connected components.
+1. The ENS160 and AHT21 sensors collect environmental readings.
+2. The Raspberry Pi 5 reads the sensor data using Python.
+3. The readings are published through an MQTT communication service.
+4. The FastAPI web application receives the incoming data.
+5. The application processes the readings and stores them in the database.
+6. Users can log in to the web application and view the latest readings.
+7. Historical readings can be displayed using graphs to help users understand changes in their room environment.
 
-Software and Technologies
+## System Architecture
 
-The project will use the following technologies:
+The application will follow an IoT architecture consisting of four main parts:
 
-Python – Used to read sensor data, process readings, and manage the system's logic.
+- **IoT Hardware:** Raspberry Pi 5 connected to the ENS160 and AHT21 sensors.
+- **Communication:** MQTT used to transfer sensor readings between the Raspberry Pi and the web application.
+- **Backend and Database:** FastAPI processes incoming readings and SQLite stores the collected information.
+- **Frontend:** A web dashboard where users can log in and monitor their room's environmental conditions.
 
-Raspberry Pi OS – The operating system running on the Raspberry Pi 5.
+The web application will be deployed to AWS as part of the project requirements.
 
-Mobile app – Allows users to view the collected readings and understand the conditions in their room.
+## Security
 
-Git and GitHub – Used to manage the project code and track development.
+Security is an important part of this project.
 
-How It Will Work
+The following security measures are planned:
 
-The system will collect environmental data using sensors connected to the Raspberry Pi 5.
-
-Collect data: The CO₂ sensor measures carbon dioxide levels, while the temperature and humidity sensor measures the room's environmental conditions.
-
-Process readings: The Raspberry Pi 5 runs Python code to collect and process the sensor data.
-
-Display information: The collected readings are made available through a mobile app so users can easily check their room's conditions.
-
-Help users understand the results: The app will present the information clearly, helping users recognise when indoor conditions might need attention.
-
-Monitor changes: As the system develops, it may be possible to track readings over time and identify changes in indoor conditions.
+- Secure communication using MQTT over TLS.
+- Authentication for accessing the web application.
+- Protection of sensitive credentials using environment variables.
+- HTTPS encryption for communication with the hosted web application.
+- Restricted access to MQTT topics.
