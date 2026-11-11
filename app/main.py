@@ -1,12 +1,16 @@
 from fastapi import FastAPI, Depends
 from sqlalchemy.orm import Session
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
 from app.database import engine, Base, get_db
 from app import models
 
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="SmartAir")
+
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 @app.get("/")
 def home():

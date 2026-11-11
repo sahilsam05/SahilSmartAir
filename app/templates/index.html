@@ -2,10 +2,13 @@
 <html lang="en">
 
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>SmartAir Dashboard</title>
+
+    <link rel="stylesheet" href="/static/style.css">
 
 </head>
 
@@ -13,60 +16,77 @@
 
     <h1>SmartAir</h1>
 
-    <p>Room Air Quality Monitoring System</p>
+    <p class="subtitle">Room Air Quality Monitoring System</p>
 
     <h2>Current Sensor Readings</h2>
 
-    <div>
-        <h3>Estimated CO2 (eCO2)</h3>
-        <p id="eco2">Loading...</p>
+    <div class="dashboard">
+
+        <!-- Estimated CO2 Card -->
+        <div class="card">
+            <h3>Estimated CO2 (eCO2)</h3>
+            <p id="eco2">Loading...</p>
+        </div>
+
+        <!-- TVOC Card -->
+        <div class="card">
+            <h3>TVOC</h3>
+            <p id="tvoc">Loading...</p>
+        </div>
+
+        <!-- Temperature Card -->
+        <div class="card">
+            <h3>Temperature</h3>
+            <p id="temperature">Loading...</p>
+        </div>
+
+        <!-- Humidity Card -->
+        <div class="card">
+            <h3>Humidity</h3>
+            <p id="humidity">Loading...</p>
+        </div>
+
     </div>
 
-    <div>
-        <h3>TVOC</h3>
-        <p id="tvoc">Loading...</p>
-    </div>
-
-    <div>
-        <h3>Temperature</h3>
-        <p id="temperature">Loading...</p>
-    </div>
-
-    <div>
-        <h3>Humidity</h3>
-        <p id="humidity">Loading...</p>
-    </div>
 
     <script>
         async function loadReadings() {
 
-            const response = await fetch("/api/readings");
+            try {
 
-            const readings = await response.json();
+                const response = await fetch("/api/readings");
 
-            if (readings.length > 0) {
+                const readings = await response.json();
 
-                // Get the latest reading
-                const latest = readings[readings.length - 1];
+                if (readings.length > 0) {
 
-                document.getElementById("eco2").innerText =
-                    latest.eco2 + " ppm";
+                    // Get the latest reading
+                    const latest = readings[readings.length - 1];
 
-                document.getElementById("tvoc").innerText =
-                    latest.tvoc + " ppb";
+                    document.getElementById("eco2").innerText =
+                        latest.eco2 + " ppm";
 
-                document.getElementById("temperature").innerText =
-                    latest.temperature + " °C";
+                    document.getElementById("tvoc").innerText =
+                        latest.tvoc + " ppb";
 
-                document.getElementById("humidity").innerText =
-                    latest.humidity + " %";
+                    document.getElementById("temperature").innerText =
+                        latest.temperature + " °C";
 
-            } else {
+                    document.getElementById("humidity").innerText =
+                        latest.humidity + " %";
 
-                document.getElementById("eco2").innerText = "No readings yet";
-                document.getElementById("tvoc").innerText = "No readings yet";
-                document.getElementById("temperature").innerText = "No readings yet";
-                document.getElementById("humidity").innerText = "No readings yet";
+                } else {
+
+                    document.getElementById("eco2").innerText = "No readings yet";
+                    document.getElementById("tvoc").innerText = "No readings yet";
+                    document.getElementById("temperature").innerText = "No readings yet";
+                    document.getElementById("humidity").innerText = "No readings yet";
+
+                }
+
+            } catch (error) {
+
+                console.log("Error loading readings:", error);
 
             }
 
