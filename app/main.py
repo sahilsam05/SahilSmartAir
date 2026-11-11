@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Depends
 from sqlalchemy.orm import Session
-
+from fastapi.responses import FileResponse
 from app.database import engine, Base, get_db
 from app import models
 
@@ -10,9 +10,7 @@ app = FastAPI(title="SmartAir")
 
 @app.get("/")
 def home():
-    return {
-        "message": "Welcome to SmartAir - Room Air Quality Monitoring System"
-    }
+    return FileResponse("app/templates/index.html")
 
 @app.get("/health")
 def health_check():
@@ -50,4 +48,14 @@ def get_readings(db: Session = Depends(get_db)):
 
     readings = db.query(models.SensorReading).all()
 
-    return readings
+    return [
+        {
+            "id": reading.id,
+            "eco2": reading.eco2,
+            "tvoc": reading.tvoc,
+            "temperature": reading.temperature,
+            "humidity": reading.humidity,
+            "timestamp": reading.timestamp
+        }
+        for reading in readings
+    ]
