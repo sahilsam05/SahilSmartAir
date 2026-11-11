@@ -9,10 +9,15 @@ class SensorReading(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    eco2 = Column(Integer)
-    tvoc = Column(Integer)
-
     temperature = Column(Float)
     humidity = Column(Float)
+    pressure = Column(Float)
+    gas_resistance = Column(Float)
+
+    tvoc = Column(Float)
+    formaldehyde = Column(Float)
+
+    co2 = Column(Float)
+    co2_type = Column(Integer)
 
     timestamp = Column(DateTime, default=datetime.utcnow)

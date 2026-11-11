@@ -24,18 +24,26 @@ def health_check():
 
 @app.post("/api/readings")
 def create_reading(
-    eco2: int,
-    tvoc: int,
     temperature: float,
     humidity: float,
+    pressure: float,
+    gas_resistance: float,
+    tvoc: float,
+    formaldehyde: float = None,
+    co2: float = None,
+    co2_type: int = None,
     db: Session = Depends(get_db)
 ):
 
     new_reading = models.SensorReading(
-        eco2=eco2,
-        tvoc=tvoc,
         temperature=temperature,
-        humidity=humidity
+        humidity=humidity,
+        pressure=pressure,
+        gas_resistance=gas_resistance,
+        tvoc=tvoc,
+        formaldehyde=formaldehyde,
+        co2=co2,
+        co2_type=co2_type
     )
 
     db.add(new_reading)
@@ -50,16 +58,47 @@ def create_reading(
 @app.get("/api/readings")
 def get_readings(db: Session = Depends(get_db)):
 
-    readings = db.query(models.SensorReading).all()
+    readings = db.query(models.SensorReading).order_by(
+        models.SensorReading.timestamp.desc()
+    ).all()
 
     return [
         {
             "id": reading.id,
-            "eco2": reading.eco2,
-            "tvoc": reading.tvoc,
             "temperature": reading.temperature,
             "humidity": reading.humidity,
+            "pressure": reading.pressure,
+            "gas_resistance": reading.gas_resistance,
+            "tvoc": reading.tvoc,
+            "formaldehyde": reading.formaldehyde,
+            "co2": reading.co2,
+            "co2_type": reading.co2_type,
             "timestamp": reading.timestamp
         }
         for reading in readings
     ]
+
+@app.get("/api/readings/latest")
+def get_latest_reading(db: Session = Depends(get_db)):
+
+    reading = db.query(models.SensorReading).order_by(
+        models.SensorReading.timestamp.desc()
+    ).first()
+
+    if reading is None:
+        return {
+            "message": "No readings available"
+        }
+
+    return {
+        "id": reading.id,
+        "temperature": reading.temperature,
+        "humidity": reading.humidity,
+        "pressure": reading.pressure,
+        "gas_resistance": reading.gas_resistance,
+        "tvoc": reading.tvoc,
+        "formaldehyde": reading.formaldehyde,
+        "co2": reading.co2,
+        "co2_type": reading.co2_type,
+        "timestamp": reading.timestamp
+    }
