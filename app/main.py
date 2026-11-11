@@ -1,4 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
+from sqlalchemy.orm import Session
+
+from app.database import engine, Base, get_db
+from app import models
+
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="SmartAir")
 
@@ -14,8 +20,34 @@ def health_check():
         "status": "SmartAir is running"
     }
 
-@app.get("/api/readings")
-def get_readings():
+@app.post("/api/readings")
+def create_reading(
+    eco2: int,
+    tvoc: int,
+    temperature: float,
+    humidity: float,
+    db: Session = Depends(get_db)
+):
+
+    new_reading = models.SensorReading(
+        eco2=eco2,
+        tvoc=tvoc,
+        temperature=temperature,
+        humidity=humidity
+    )
+
+    db.add(new_reading)
+    db.commit()
+    db.refresh(new_reading)
+
     return {
-        "message": "This is where sensor readings will be displayed"
+        "message": "Reading saved successfully",
+        "reading_id": new_reading.id
     }
+
+@app.get("/api/readings")
+def get_readings(db: Session = Depends(get_db)):
+
+    readings = db.query(models.SensorReading).all()
+
+    return readings
