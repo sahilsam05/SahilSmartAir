@@ -1,26 +1,66 @@
+* {
+    box-sizing: border-box;
+}
+
 body {
     font-family: Arial, sans-serif;
     background-color: #f1f5f9;
     margin: 0;
-    padding: 30px;
+    padding: 35px;
     color: #1e293b;
 }
 
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 45px;
+}
+
 h1 {
-    font-size: 32px;
+    font-size: 34px;
     margin-bottom: 5px;
 }
 
 .subtitle {
     color: #64748b;
-    margin-bottom: 35px;
+    margin-top: 5px;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background-color: white;
+    padding: 12px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    background-color: #22c55e;
+    border-radius: 50%;
+}
+
+.section-heading {
+    margin-bottom: 25px;
+}
+
+.section-heading h2 {
+    margin-bottom: 5px;
+}
+
+.section-heading p {
+    color: #64748b;
 }
 
 .dashboard {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 20px;
-    max-width: 900px;
+    max-width: 1100px;
 }
 
 .card {
@@ -32,16 +72,44 @@ h1 {
 
 .card h3 {
     color: #64748b;
-    font-size: 16px;
+    font-size: 15px;
+    font-weight: normal;
 }
 
 .card p {
-    font-size: 28px;
+    font-size: 27px;
     font-weight: bold;
-    margin-bottom: 0;
+    margin: 18px 0;
 }
 
-@media (max-width: 600px) {
+.card span {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.update-section {
+    margin-top: 30px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media (max-width: 800px) {
+    .dashboard {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 550px) {
+    body {
+        padding: 20px;
+    }
+
+    .header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 20px;
+    }
+
     .dashboard {
         grid-template-columns: 1fr;
     }

@@ -2,97 +2,162 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>SmartAir Dashboard</title>
 
     <link rel="stylesheet" href="/static/style.css">
-
 </head>
 
 <body>
 
-    <h1>SmartAir</h1>
-
-    <p class="subtitle">Room Air Quality Monitoring System</p>
-
-    <h2>Current Sensor Readings</h2>
-
-    <div class="dashboard">
-
-        <!-- Estimated CO2 Card -->
-        <div class="card">
-            <h3>Estimated CO2 (eCO2)</h3>
-            <p id="eco2">Loading...</p>
+    <header class="header">
+        <div>
+            <h1>SmartAir</h1>
+            <p class="subtitle">Room Environmental Monitoring System</p>
         </div>
 
-        <!-- TVOC Card -->
-        <div class="card">
-            <h3>TVOC</h3>
-            <p id="tvoc">Loading...</p>
+        <div class="connection-status">
+            <span class="status-dot"></span>
+            <span>Dashboard Active</span>
+        </div>
+    </header>
+
+
+    <main>
+
+        <section class="section-heading">
+            <h2>Environmental Monitoring</h2>
+            <p>Monitor the environmental conditions in your room.</p>
+        </section>
+
+
+        <div class="dashboard">
+
+            <div class="card">
+                <h3>Temperature</h3>
+                <p id="temperature">-- °C</p>
+                <span>BME680 Sensor</span>
+            </div>
+
+            <div class="card">
+                <h3>Humidity</h3>
+                <p id="humidity">-- %</p>
+                <span>BME680 Sensor</span>
+            </div>
+
+            <div class="card">
+                <h3>Air Pressure</h3>
+                <p id="pressure">-- hPa</p>
+                <span>BME680 Sensor</span>
+            </div>
+
+            <div class="card">
+                <h3>Gas Resistance</h3>
+                <p id="gas_resistance">-- Ω</p>
+                <span>BME680 Sensor</span>
+            </div>
+
+            <div class="card">
+                <h3>TVOC</h3>
+                <p id="tvoc">--</p>
+                <span>TVOC Sensor</span>
+            </div>
+
+            <div class="card">
+                <h3>Formaldehyde</h3>
+                <p id="formaldehyde">--</p>
+                <span>TVOC Sensor (if supported)</span>
+            </div>
+
+            <div class="card">
+                <h3>CO₂</h3>
+                <p id="co2">--</p>
+                <span id="co2_type">Awaiting sensor verification</span>
+            </div>
+
         </div>
 
-        <!-- Temperature Card -->
-        <div class="card">
-            <h3>Temperature</h3>
-            <p id="temperature">Loading...</p>
-        </div>
 
-        <!-- Humidity Card -->
-        <div class="card">
-            <h3>Humidity</h3>
-            <p id="humidity">Loading...</p>
-        </div>
+        <section class="update-section">
+            <p>Last updated: <span id="last_updated">Waiting for readings...</span></p>
+        </section>
 
-    </div>
+    </main>
 
 
     <script>
+
         async function loadReadings() {
 
             try {
 
-                const response = await fetch("/api/readings");
+                const response = await fetch("/api/readings/latest");
 
-                const readings = await response.json();
-
-                if (readings.length > 0) {
-
-                    // Get the latest reading
-                    const latest = readings[readings.length - 1];
-
-                    document.getElementById("eco2").innerText =
-                        latest.eco2 + " ppm";
-
-                    document.getElementById("tvoc").innerText =
-                        latest.tvoc + " ppb";
-
-                    document.getElementById("temperature").innerText =
-                        latest.temperature + " °C";
-
-                    document.getElementById("humidity").innerText =
-                        latest.humidity + " %";
-
-                } else {
-
-                    document.getElementById("eco2").innerText = "No readings yet";
-                    document.getElementById("tvoc").innerText = "No readings yet";
-                    document.getElementById("temperature").innerText = "No readings yet";
-                    document.getElementById("humidity").innerText = "No readings yet";
-
+                if (!response.ok) {
+                    throw new Error("Could not retrieve readings");
                 }
+
+                const reading = await response.json();
+
+                if (reading.message) {
+                    document.getElementById("last_updated").innerText =
+                        "No readings available yet";
+                    return;
+                }
+
+                document.getElementById("temperature").innerText =
+                    reading.temperature + " °C";
+
+                document.getElementById("humidity").innerText =
+                    reading.humidity + " %";
+
+                document.getElementById("pressure").innerText =
+                    reading.pressure + " hPa";
+
+                document.getElementById("gas_resistance").innerText =
+                    reading.gas_resistance + " Ω";
+
+                document.getElementById("tvoc").innerText =
+                    reading.tvoc;
+
+                document.getElementById("formaldehyde").innerText =
+                    reading.formaldehyde ?? "Not available";
+
+                document.getElementById("co2").innerText =
+                    reading.co2 ?? "Not available";
+
+                let co2Description = "CO₂ type not verified";
+
+                if (reading.co2_type === 1) {
+                    co2Description = "Actual CO₂";
+                } else if (reading.co2_type === 2) {
+                    co2Description = "Estimated CO₂";
+                }
+
+                document.getElementById("co2_type").innerText =
+                    co2Description;
+
+                document.getElementById("last_updated").innerText =
+                    new Date(reading.timestamp + "Z").toLocaleString();
 
             } catch (error) {
 
                 console.log("Error loading readings:", error);
 
+                document.getElementById("last_updated").innerText =
+                    "Unable to retrieve readings";
+
             }
 
         }
 
+        // Load readings when the page opens
         loadReadings();
+
+        // Refresh every five seconds
+        setInterval(loadReadings, 5000);
 
     </script>
 
