@@ -4,10 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>SmartAir Dashboard</title>
-
     <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
@@ -24,14 +23,12 @@
         </div>
     </header>
 
-
     <main>
 
         <section class="section-heading">
             <h2>Environmental Monitoring</h2>
             <p>Monitor the environmental conditions in your room.</p>
         </section>
-
 
         <div class="dashboard">
 
@@ -68,7 +65,7 @@
             <div class="card">
                 <h3>Formaldehyde</h3>
                 <p id="formaldehyde">--</p>
-                <span>TVOC Sensor (if supported)</span>
+                <span>TVOC Sensor</span>
             </div>
 
             <div class="card">
@@ -79,6 +76,21 @@
 
         </div>
 
+        <section class="charts-section">
+
+            <h2>Historical Sensor Readings</h2>
+
+            <div class="chart-card">
+                <h3>Temperature History</h3>
+                <canvas id="temperatureChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <h3>Humidity History</h3>
+                <canvas id="humidityChart"></canvas>
+            </div>
+
+        </section>
 
         <section class="update-section">
             <p>Last updated: <span id="last_updated">Waiting for readings...</span></p>
@@ -86,8 +98,10 @@
 
     </main>
 
-
     <script>
+
+        let temperatureChart;
+        let humidityChart;
 
         async function loadReadings() {
 
@@ -102,31 +116,17 @@
                 const reading = await response.json();
 
                 if (reading.message) {
-                    document.getElementById("last_updated").innerText =
-                        "No readings available yet";
+                    document.getElementById("last_updated").innerText = "No readings available yet";
                     return;
                 }
 
-                document.getElementById("temperature").innerText =
-                    reading.temperature + " °C";
-
-                document.getElementById("humidity").innerText =
-                    reading.humidity + " %";
-
-                document.getElementById("pressure").innerText =
-                    reading.pressure + " hPa";
-
-                document.getElementById("gas_resistance").innerText =
-                    reading.gas_resistance + " Ω";
-
-                document.getElementById("tvoc").innerText =
-                    reading.tvoc;
-
-                document.getElementById("formaldehyde").innerText =
-                    reading.formaldehyde ?? "Not available";
-
-                document.getElementById("co2").innerText =
-                    reading.co2 ?? "Not available";
+                document.getElementById("temperature").innerText = reading.temperature + " °C";
+                document.getElementById("humidity").innerText = reading.humidity + " %";
+                document.getElementById("pressure").innerText = reading.pressure + " hPa";
+                document.getElementById("gas_resistance").innerText = reading.gas_resistance + " Ω";
+                document.getElementById("tvoc").innerText = reading.tvoc ?? "Not available";
+                document.getElementById("formaldehyde").innerText = reading.formaldehyde ?? "Not available";
+                document.getElementById("co2").innerText = reading.co2 ?? "Not available";
 
                 let co2Description = "CO₂ type not verified";
 
@@ -136,8 +136,7 @@
                     co2Description = "Estimated CO₂";
                 }
 
-                document.getElementById("co2_type").innerText =
-                    co2Description;
+                document.getElementById("co2_type").innerText = co2Description;
 
                 document.getElementById("last_updated").innerText =
                     new Date(reading.timestamp + "Z").toLocaleString();
@@ -153,11 +152,90 @@
 
         }
 
-        // Load readings when the page opens
-        loadReadings();
+        async function loadHistory() {
 
-        // Refresh every five seconds
-        setInterval(loadReadings, 5000);
+            try {
+
+                const response = await fetch("/api/readings");
+
+                if (!response.ok) {
+                    throw new Error("Could not retrieve historical readings");
+                }
+
+                const readings = await response.json();
+
+                readings.reverse();
+
+                const labels = readings.map(reading =>
+                    new Date(reading.timestamp + "Z").toLocaleTimeString()
+                );
+
+                const temperatures = readings.map(reading => reading.temperature);
+                const humidities = readings.map(reading => reading.humidity);
+
+                if (temperatureChart) {
+                    temperatureChart.destroy();
+                }
+
+                temperatureChart = new Chart(
+                    document.getElementById("temperatureChart"),
+                    {
+                        type: "line",
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: "Temperature (°C)",
+                                data: temperatures,
+                                borderWidth: 2,
+                                tension: 0.3
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false
+                        }
+                    }
+                );
+
+                if (humidityChart) {
+                    humidityChart.destroy();
+                }
+
+                humidityChart = new Chart(
+                    document.getElementById("humidityChart"),
+                    {
+                        type: "line",
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: "Humidity (%)",
+                                data: humidities,
+                                borderWidth: 2,
+                                tension: 0.3
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false
+                        }
+                    }
+                );
+
+            } catch (error) {
+
+                console.log("Error loading historical readings:", error);
+
+            }
+
+        }
+
+        loadReadings();
+        loadHistory();
+
+        setInterval(() => {
+            loadReadings();
+            loadHistory();
+        }, 5000);
 
     </script>
 
