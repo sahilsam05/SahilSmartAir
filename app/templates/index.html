@@ -4,101 +4,218 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartAir Dashboard</title>
+    <title>SmartAir | Environmental Dashboard</title>
     <link rel="stylesheet" href="/static/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
-<body>
+<body class="dashboard-page">
 
-    <header class="header">
-        <div>
-            <h1>SmartAir</h1>
-            <p class="subtitle">Room Environmental Monitoring System</p>
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">S</div>
+            <div>
+                <h2>SmartAir</h2>
+                <span>MONITORING SYSTEM</span>
+            </div>
         </div>
 
-        <div class="connection-status">
-            <span class="status-dot"></span>
-            <span>Dashboard Active</span>
-        </div>
-    </header>
-
-    <main>
-
-        <section class="section-heading">
-            <h2>Environmental Monitoring</h2>
-            <p>Monitor the environmental conditions in your room.</p>
-        </section>
-
-        <div class="dashboard">
-
-            <div class="card">
-                <h3>Temperature</h3>
-                <p id="temperature">-- °C</p>
-                <span>BME680 Sensor</span>
-            </div>
-
-            <div class="card">
-                <h3>Humidity</h3>
-                <p id="humidity">-- %</p>
-                <span>BME680 Sensor</span>
-            </div>
-
-            <div class="card">
-                <h3>Air Pressure</h3>
-                <p id="pressure">-- hPa</p>
-                <span>BME680 Sensor</span>
-            </div>
-
-            <div class="card">
-                <h3>Gas Resistance</h3>
-                <p id="gas_resistance">-- Ω</p>
-                <span>BME680 Sensor</span>
-            </div>
-
-            <div class="card">
-                <h3>TVOC</h3>
-                <p id="tvoc">--</p>
-                <span>TVOC Sensor</span>
-            </div>
-
-            <div class="card">
-                <h3>Formaldehyde</h3>
-                <p id="formaldehyde">--</p>
-                <span>TVOC Sensor</span>
-            </div>
-
-            <div class="card">
-                <h3>CO₂</h3>
-                <p id="co2">--</p>
-                <span id="co2_type">Awaiting sensor verification</span>
-            </div>
-
+        <div class="sidebar-section">
+            <p class="sidebar-label">MENU</p>
+            <a href="/" class="nav-link active">
+                <span>◈</span>
+                Overview
+            </a>
+            <a href="#sensors" class="nav-link">
+                <span>▦</span>
+                Sensors
+            </a>
+            <a href="#history" class="nav-link">
+                <span>⌁</span>
+                Historical Data
+            </a>
         </div>
 
-        <section class="charts-section">
-
-            <h2>Historical Sensor Readings</h2>
-
-            <div class="chart-card">
-                <h3>Temperature History</h3>
-                <div class="chart-container">
-                    <canvas id="temperatureChart"></canvas>
+        <div class="sidebar-bottom">
+            <div class="system-card">
+                <span class="system-indicator"></span>
+                <div>
+                    <strong>System Online</strong>
+                    <p>SmartAir is active</p>
                 </div>
             </div>
 
-            <div class="chart-card">
-                <h3>Humidity History</h3>
-                <div class="chart-container">
-                    <canvas id="humidityChart"></canvas>
-                </div>
+            <form action="/logout" method="POST">
+                <button class="logout-button" type="submit">
+                    <span>↪</span>
+                    Sign Out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">DASHBOARD / OVERVIEW</p>
+                <h1>Environmental Overview</h1>
+                <p class="page-description">
+                    Monitor your room's environmental conditions in real time.
+                </p>
             </div>
 
+            <div class="topbar-right">
+                <div class="live-status">
+                    <span class="live-dot"></span>
+                    Live Monitoring
+                </div>
+                <div class="admin-badge">A</div>
+            </div>
+        </header>
+
+        <section class="welcome-banner">
+            <div>
+                <p class="banner-label">SMARTAIR MONITORING</p>
+                <h2>Your Environment, Under Control.</h2>
+                <p>
+                    Track air quality and environmental conditions
+                    through your connected sensors.
+                </p>
+            </div>
+            <div class="banner-icon">◉</div>
         </section>
 
-        <section class="update-section">
+        <section id="sensors" class="monitoring-section">
+
+            <div class="section-title">
+                <div>
+                    <h2>Sensor Overview</h2>
+                    <p>Current environmental measurements</p>
+                </div>
+                <span class="section-tag">LIVE DATA</span>
+            </div>
+
+            <div class="dashboard">
+
+                <div class="sensor-card temperature-card">
+                    <div class="sensor-card-top">
+                        <div class="sensor-icon">♨</div>
+                        <span class="sensor-status">ACTIVE</span>
+                    </div>
+                    <p class="sensor-label">Temperature</p>
+                    <p class="sensor-value" id="temperature">-- °C</p>
+                    <p class="sensor-source">BME680 SENSOR</p>
+                </div>
+
+                <div class="sensor-card humidity-card">
+                    <div class="sensor-card-top">
+                        <div class="sensor-icon">◉</div>
+                        <span class="sensor-status">ACTIVE</span>
+                    </div>
+                    <p class="sensor-label">Humidity</p>
+                    <p class="sensor-value" id="humidity">-- %</p>
+                    <p class="sensor-source">BME680 SENSOR</p>
+                </div>
+
+                <div class="sensor-card pressure-card">
+                    <div class="sensor-card-top">
+                        <div class="sensor-icon">◌</div>
+                        <span class="sensor-status">ACTIVE</span>
+                    </div>
+                    <p class="sensor-label">Air Pressure</p>
+                    <p class="sensor-value" id="pressure">-- hPa</p>
+                    <p class="sensor-source">BME680 SENSOR</p>
+                </div>
+
+                <div class="sensor-card gas-card">
+                    <div class="sensor-card-top">
+                        <div class="sensor-icon">⌁</div>
+                        <span class="sensor-status">ACTIVE</span>
+                    </div>
+                    <p class="sensor-label">Gas Resistance</p>
+                    <p class="sensor-value" id="gas_resistance">-- Ω</p>
+                    <p class="sensor-source">BME680 SENSOR</p>
+                </div>
+
+                <div class="sensor-card tvoc-card">
+                    <div class="sensor-card-top">
+                        <div class="sensor-icon">✧</div>
+                        <span class="sensor-status">ACTIVE</span>
+                    </div>
+                    <p class="sensor-label">TVOC</p>
+                    <p class="sensor-value" id="tvoc">--</p>
+                    <p class="sensor-source">TVOC SENSOR</p>
+                </div>
+
+                <div class="sensor-card formaldehyde-card">
+                    <div class="sensor-card-top">
+                        <div class="sensor-icon">◇</div>
+                        <span class="sensor-status">ACTIVE</span>
+                    </div>
+                    <p class="sensor-label">Formaldehyde</p>
+                    <p class="sensor-value" id="formaldehyde">--</p>
+                    <p class="sensor-source">TVOC SENSOR</p>
+                </div>
+
+                <div class="sensor-card co2-card">
+                    <div class="sensor-card-top">
+                        <div class="sensor-icon">◎</div>
+                        <span class="sensor-status">ACTIVE</span>
+                    </div>
+                    <p class="sensor-label">CO₂ Level</p>
+                    <p class="sensor-value" id="co2">--</p>
+                    <p class="sensor-source" id="co2_type">Awaiting sensor verification</p>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="history" class="charts-section">
+
+            <div class="section-title">
+                <div>
+                    <h2>Historical Analytics</h2>
+                    <p>Track environmental changes over time</p>
+                </div>
+                <span class="section-tag">SENSOR HISTORY</span>
+            </div>
+
+            <div class="charts-grid">
+
+                <div class="chart-card">
+                    <div class="chart-heading">
+                        <div>
+                            <h3>Temperature Trends</h3>
+                            <p>Historical temperature measurements</p>
+                        </div>
+                        <span class="chart-icon temperature-icon">♨</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="temperatureChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-heading">
+                        <div>
+                            <h3>Humidity Trends</h3>
+                            <p>Historical humidity measurements</p>
+                        </div>
+                        <span class="chart-icon humidity-icon">◉</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="humidityChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <footer class="dashboard-footer">
+            <p>SmartAir Environmental Monitoring System</p>
             <p>Last updated: <span id="last_updated">Waiting for readings...</span></p>
-        </section>
+        </footer>
 
     </main>
 
@@ -190,13 +307,35 @@
                             datasets: [{
                                 label: "Temperature (°C)",
                                 data: temperatures,
+                                borderColor: "#f59e0b",
+                                backgroundColor: "rgba(245, 158, 11, 0.12)",
+                                fill: true,
                                 borderWidth: 2,
-                                tension: 0.3
+                                pointRadius: 3,
+                                pointBackgroundColor: "#f59e0b",
+                                tension: 0.4
                             }]
                         },
                         options: {
                             responsive: true,
-                            maintainAspectRatio: false
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: {
+                                        display: false
+                                    }
+                                },
+                                y: {
+                                    grid: {
+                                        color: "rgba(148, 163, 184, 0.12)"
+                                    }
+                                }
+                            }
                         }
                     }
                 );
@@ -214,13 +353,35 @@
                             datasets: [{
                                 label: "Humidity (%)",
                                 data: humidities,
+                                borderColor: "#38bdf8",
+                                backgroundColor: "rgba(56, 189, 248, 0.12)",
+                                fill: true,
                                 borderWidth: 2,
-                                tension: 0.3
+                                pointRadius: 3,
+                                pointBackgroundColor: "#38bdf8",
+                                tension: 0.4
                             }]
                         },
                         options: {
                             responsive: true,
-                            maintainAspectRatio: false
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: {
+                                        display: false
+                                    }
+                                },
+                                y: {
+                                    grid: {
+                                        color: "rgba(148, 163, 184, 0.12)"
+                                    }
+                                }
+                            }
                         }
                     }
                 );

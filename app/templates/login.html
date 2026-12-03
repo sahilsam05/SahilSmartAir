@@ -1,52 +1,78 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartAir | Admin Login</title>
+    <title>SmartAir | Secure Login</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
+
 <body class="login-page">
 
-    <div class="login-card">
-        <div class="login-logo">SmartAir</div>
+    <main class="login-container">
 
-        <p class="login-subtitle">Room Air Quality Monitoring System</p>
+        <section class="login-card">
 
-        <div class="login-divider"></div>
+            <div class="login-brand">
+                <div class="login-brand-icon">S</div>
+                <span>Smart<span>Air</span></span>
+            </div>
 
-        <h2>Administrator Login</h2>
+            <div class="login-status">
+                <span class="status-dot"></span>
+                SYSTEM ACCESS
+            </div>
 
-        <p class="login-description">
-            Sign in to access your SmartAir dashboard.
-        </p>
+            <div class="login-heading">
+                <h1>Welcome back.</h1>
+                <p>Sign in to access your air quality dashboard.</p>
+            </div>
 
-        <form action="/login" method="POST">
-            <label for="username">Username</label>
-            <input
-                type="text"
-                id="username"
-                name="username"
-                placeholder="Enter your username"
-                required
-            >
+            <form action="/login" method="POST">
 
-            <label for="password">Password</label>
-            <input
-                type="password"
-                id="password"
-                name="password"
-                placeholder="Enter your password"
-                required
-            >
+                <div class="login-input-group">
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Enter your username"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
 
-            <button type="submit">Sign In</button>
-        </form>
+                <div class="login-input-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
 
-        <p class="login-footer">SmartAir Admin Portal</p>
-    </div>
+                <button type="submit" class="login-button">
+                    Sign In
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <div class="login-security">
+                <span>🔒</span>
+                Secure administrator access
+            </div>
+
+        </section>
+
+        <footer class="login-footer">
+            SMARTAIR MONITORING SYSTEM <span>•</span> ROOM ENVIRONMENT INTELLIGENCE
+        </footer>
+
+    </main>
 
 </body>
 </html>
-```
