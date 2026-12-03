@@ -1,0 +1,52 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAir | Admin Login</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-page">
+
+    <div class="login-card">
+        <div class="login-logo">SmartAir</div>
+
+        <p class="login-subtitle">Room Air Quality Monitoring System</p>
+
+        <div class="login-divider"></div>
+
+        <h2>Administrator Login</h2>
+
+        <p class="login-description">
+            Sign in to access your SmartAir dashboard.
+        </p>
+
+        <form action="/login" method="POST">
+            <label for="username">Username</label>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Enter your username"
+                required
+            >
+
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter your password"
+                required
+            >
+
+            <button type="submit">Sign In</button>
+        </form>
+
+        <p class="login-footer">SmartAir Admin Portal</p>
+    </div>
+
+</body>
+</html>
+```

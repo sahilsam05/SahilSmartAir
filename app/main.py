@@ -1,49 +1,123 @@
-from fastapi import FastAPI, Depends
-from sqlalchemy.orm import Session
-from fastapi.responses import FileResponse
+import os
+
+from fastapi import FastAPI, Depends, Request, Form, HTTPException
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from starlette.middleware.sessions import SessionMiddleware
+from dotenv import load_dotenv
+from pwdlib import PasswordHash
 
 from app.database import engine, Base, get_db
 from app import models
 
+
+load_dotenv()
+
+SECRET_KEY = os.getenv("SECRET_KEY")
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
+ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH")
+SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
+
+if not SECRET_KEY or not ADMIN_USERNAME or not ADMIN_PASSWORD_HASH:
+    raise ValueError("Missing login settings in .env file")
+
+password_hash = PasswordHash.recommended()
+
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="SmartAir")
+app = FastAPI(
+    title="SmartAir",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None
+)
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    session_cookie="smartair_session",
+    max_age=3600,
+    same_site="lax",
+    https_only=SESSION_COOKIE_SECURE
+)
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
+
+class SensorReadingCreate(BaseModel):
+    temperature: float
+    humidity: float
+    pressure: float
+    gas_resistance: float
+    tvoc: float
+    formaldehyde: float | None = None
+    co2: float | None = None
+    co2_type: int | None = None
+
+
+def require_admin(request: Request):
+    if not request.session.get("admin_logged_in"):
+        raise HTTPException(status_code=401, detail="Login required")
+
+
+@app.get("/login")
+def login_page():
+    return FileResponse("app/templates/login.html")
+
+
+@app.post("/login")
+def login(
+    request: Request,
+    username: str = Form(...),
+    password: str = Form(...)
+):
+    if username != ADMIN_USERNAME:
+        return FileResponse("app/templates/login.html", status_code=401)
+
+    if not password_hash.verify(password, ADMIN_PASSWORD_HASH):
+        return FileResponse("app/templates/login.html", status_code=401)
+
+    request.session["admin_logged_in"] = True
+
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/login", status_code=303)
+
+
 @app.get("/")
-def home():
+def home(request: Request):
+    if not request.session.get("admin_logged_in"):
+        return RedirectResponse("/login")
+
     return FileResponse("app/templates/index.html")
 
+
 @app.get("/health")
-def health_check():
-    return {
-        "status": "SmartAir is running"
-    }
+def health_check(admin: None = Depends(require_admin)):
+    return {"status": "SmartAir is running"}
+
 
 @app.post("/api/readings")
 def create_reading(
-    temperature: float,
-    humidity: float,
-    pressure: float,
-    gas_resistance: float,
-    tvoc: float,
-    formaldehyde: float = None,
-    co2: float = None,
-    co2_type: int = None,
-    db: Session = Depends(get_db)
+    reading: SensorReadingCreate,
+    db: Session = Depends(get_db),
+    admin: None = Depends(require_admin)
 ):
-
     new_reading = models.SensorReading(
-        temperature=temperature,
-        humidity=humidity,
-        pressure=pressure,
-        gas_resistance=gas_resistance,
-        tvoc=tvoc,
-        formaldehyde=formaldehyde,
-        co2=co2,
-        co2_type=co2_type
+        temperature=reading.temperature,
+        humidity=reading.humidity,
+        pressure=reading.pressure,
+        gas_resistance=reading.gas_resistance,
+        tvoc=reading.tvoc,
+        formaldehyde=reading.formaldehyde,
+        co2=reading.co2,
+        co2_type=reading.co2_type
     )
 
     db.add(new_reading)
@@ -55,9 +129,12 @@ def create_reading(
         "reading_id": new_reading.id
     }
 
-@app.get("/api/readings")
-def get_readings(db: Session = Depends(get_db)):
 
+@app.get("/api/readings")
+def get_readings(
+    db: Session = Depends(get_db),
+    admin: None = Depends(require_admin)
+):
     readings = db.query(models.SensorReading).order_by(
         models.SensorReading.timestamp.desc()
     ).all()
@@ -78,17 +155,18 @@ def get_readings(db: Session = Depends(get_db)):
         for reading in readings
     ]
 
-@app.get("/api/readings/latest")
-def get_latest_reading(db: Session = Depends(get_db)):
 
+@app.get("/api/readings/latest")
+def get_latest_reading(
+    db: Session = Depends(get_db),
+    admin: None = Depends(require_admin)
+):
     reading = db.query(models.SensorReading).order_by(
         models.SensorReading.timestamp.desc()
     ).first()
 
     if reading is None:
-        return {
-            "message": "No readings available"
-        }
+        return {"message": "No readings available"}
 
     return {
         "id": reading.id,
