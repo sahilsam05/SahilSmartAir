@@ -13,7 +13,9 @@ from pwdlib import PasswordHash
 
 from app.database import engine, Base, get_db, SessionLocal
 from app import models
+from app.air_quality import CO2_TYPE_ESTIMATED, assess_air_quality
 from app.sensor.bme680 import BME680Sensor
+from app.sensor.tvoc import TVOCSensor
 
 
 load_dotenv()
@@ -32,38 +34,64 @@ Base.metadata.create_all(bind=engine)
 
 
 async def collect_sensor_readings():
-    sensor = None
+    bme_sensor = None
+    tvoc_sensor = None
 
     while True:
         db = None
 
         try:
-            if sensor is None:
-                sensor = await asyncio.to_thread(BME680Sensor)
+            if bme_sensor is None:
+                bme_sensor = await asyncio.to_thread(BME680Sensor)
 
-            reading = await asyncio.to_thread(sensor.read_sensor)
+            if tvoc_sensor is None:
+                tvoc_sensor = await asyncio.to_thread(TVOCSensor)
+
+            bme_reading = await asyncio.to_thread(
+                bme_sensor.read_sensor
+            )
+
+            tvoc_reading = await asyncio.to_thread(
+                tvoc_sensor.read_sensor
+            )
 
             db = SessionLocal()
 
             new_reading = models.SensorReading(
-                temperature=reading["temperature"],
-                humidity=reading["humidity"],
-                pressure=reading["pressure"],
-                gas_resistance=reading["gas_resistance"],
-                tvoc=None,
-                formaldehyde=None,
-                co2=None,
-                co2_type=None
+                temperature=bme_reading["temperature"],
+                humidity=bme_reading["humidity"],
+                pressure=bme_reading["pressure"],
+                gas_resistance=bme_reading["gas_resistance"],
+                tvoc=tvoc_reading["tvoc"],
+                formaldehyde=tvoc_reading["formaldehyde"],
+                co2=tvoc_reading["co2"],
+                co2_type=CO2_TYPE_ESTIMATED
             )
 
             db.add(new_reading)
             db.commit()
 
-            print("SmartAir sensor reading saved:", reading)
+            print("SmartAir readings saved:")
+            print("BME680:", bme_reading)
+            print("TVOC:", tvoc_reading)
 
         except Exception as error:
             print("Sensor reading error:", error)
-            sensor = None
+
+            if bme_sensor is not None:
+                try:
+                    await asyncio.to_thread(bme_sensor.close)
+                except Exception:
+                    pass
+
+            if tvoc_sensor is not None:
+                try:
+                    await asyncio.to_thread(tvoc_sensor.close)
+                except Exception:
+                    pass
+
+            bme_sensor = None
+            tvoc_sensor = None
 
         finally:
             if db is not None:
@@ -240,3 +268,39 @@ def get_latest_reading(
         "co2_type": reading.co2_type,
         "timestamp": reading.timestamp
     }
+
+
+@app.get("/api/air-quality")
+def get_air_quality_assessment(
+    db: Session = Depends(get_db),
+    admin: None = Depends(require_admin)
+):
+    readings = db.query(models.SensorReading).order_by(
+        models.SensorReading.timestamp.desc()
+    ).limit(60).all()
+
+    def as_dict(reading):
+        return {
+            "temperature": reading.temperature,
+            "humidity": reading.humidity,
+            "pressure": reading.pressure,
+            "gas_resistance": reading.gas_resistance,
+            "tvoc": reading.tvoc,
+            "formaldehyde": reading.formaldehyde,
+            "co2": reading.co2,
+            "co2_type": reading.co2_type,
+        }
+
+    current = as_dict(readings[0]) if readings else {
+        "temperature": None,
+        "humidity": None,
+        "pressure": None,
+        "gas_resistance": None,
+        "tvoc": None,
+        "formaldehyde": None,
+        "co2": None,
+        "co2_type": None,
+    }
+    assessment = assess_air_quality(current, [as_dict(item) for item in readings])
+    assessment["timestamp"] = readings[0].timestamp if readings else None
+    return assessment

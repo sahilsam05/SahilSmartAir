@@ -26,6 +26,10 @@
                 <span>◈</span>
                 Overview
             </a>
+            <a href="#air-quality-overview" class="nav-link">
+                <span>◉</span>
+                Air Quality
+            </a>
             <a href="#sensors" class="nav-link">
                 <span>▦</span>
                 Sensors
@@ -58,11 +62,9 @@
 
         <header class="topbar">
             <div>
-                <p class="breadcrumb">DASHBOARD / OVERVIEW</p>
-                <h1>Environmental Overview</h1>
-                <p class="page-description">
-                    Monitor your room's environmental conditions in real time.
-                </p>
+                <p class="breadcrumb">SMARTAIR / OVERVIEW</p>
+                <h1>SmartAir Dashboard</h1>
+                <p class="page-description">Current room readings and trends</p>
             </div>
 
             <div class="topbar-right">
@@ -74,16 +76,59 @@
             </div>
         </header>
 
-        <section class="welcome-banner">
-            <div>
-                <p class="banner-label">SMARTAIR MONITORING</p>
-                <h2>Your Environment, Under Control.</h2>
-                <p>
-                    Track air quality and environmental conditions
-                    through your connected sensors.
-                </p>
+        <section id="air-quality-overview" class="air-quality-section">
+            <div class="section-title">
+                <div>
+                    <h2>Indoor Air Quality Overview</h2>
+                    <p>Current estimate</p>
+                </div>
+                <span class="section-tag">LIVE</span>
             </div>
-            <div class="banner-icon">◉</div>
+
+            <div id="air-quality-panel" class="air-quality-panel">
+                <div class="quality-score-block">
+                    <p class="quality-eyebrow">APPLICATION SCORE</p>
+                    <div class="quality-score-line">
+                        <strong id="air-quality-score">--</strong>
+                        <span>/ 100</span>
+                    </div>
+                    <span id="air-quality-status" class="quality-status">Loading</span>
+                    <span class="quality-score-caption">App estimate · not an official AQI</span>
+                    <span id="air-quality-coverage" class="quality-coverage" hidden></span>
+                </div>
+                <div class="quality-summary-block">
+                    <h3 id="air-quality-summary">Assessing current readings...</h3>
+                    <p id="air-quality-warning" class="quality-warning" aria-live="polite"></p>
+                    <p id="air-quality-updated" class="quality-updated"></p>
+                </div>
+            </div>
+
+            <div id="air-quality-details" class="air-quality-details">
+                <section id="air-quality-recommendations-card" class="insight-card" hidden>
+                    <h3>How to Improve Your Air Quality</h3>
+                    <ul id="air-quality-recommendations" class="recommendation-list"></ul>
+                </section>
+                <section class="insight-card">
+                    <h3>Air Quality Insights</h3>
+                    <div id="air-quality-measurements" class="measurement-insights"></div>
+                </section>
+            </div>
+
+            <section class="insight-card trends-card">
+                <h3>Air Quality Trends</h3>
+                <p id="air-quality-trend-note" class="insight-intro">Waiting for historical readings...</p>
+                <div id="air-quality-trends" class="trend-list"></div>
+                <div id="air-quality-recurring" class="recurring-list"></div>
+            </section>
+            <details class="assessment-reference-details">
+                <summary>About this score and its sources</summary>
+                <p id="air-quality-score-note" class="quality-disclaimer"></p>
+                <p class="assessment-sources">
+                    This estimate is not an official air-quality index or a safety certification.
+                    eCO₂ is estimated, not actual CO₂; gas resistance and pressure are not direct pollution measurements.
+                </p>
+                <ul id="air-quality-sources"></ul>
+            </details>
         </section>
 
         <section id="sensors" class="monitoring-section">
@@ -91,9 +136,8 @@
             <div class="section-title">
                 <div>
                     <h2>Sensor Overview</h2>
-                    <p>Current environmental measurements</p>
+                    <p>Live sensor readings</p>
                 </div>
-                <span class="section-tag">LIVE DATA</span>
             </div>
 
             <div class="dashboard">
@@ -101,7 +145,7 @@
                 <div class="sensor-card temperature-card">
                     <div class="sensor-card-top">
                         <div class="sensor-icon">♨</div>
-                        <span class="sensor-status">ACTIVE</span>
+                        <span class="sensor-status" id="temperature-status">ACTIVE</span>
                     </div>
                     <p class="sensor-label">Temperature</p>
                     <p class="sensor-value" id="temperature">-- °C</p>
@@ -111,7 +155,7 @@
                 <div class="sensor-card humidity-card">
                     <div class="sensor-card-top">
                         <div class="sensor-icon">◉</div>
-                        <span class="sensor-status">ACTIVE</span>
+                        <span class="sensor-status" id="humidity-status">ACTIVE</span>
                     </div>
                     <p class="sensor-label">Humidity</p>
                     <p class="sensor-value" id="humidity">-- %</p>
@@ -121,7 +165,7 @@
                 <div class="sensor-card pressure-card">
                     <div class="sensor-card-top">
                         <div class="sensor-icon">◌</div>
-                        <span class="sensor-status">ACTIVE</span>
+                        <span class="sensor-status" id="pressure-status">ACTIVE</span>
                     </div>
                     <p class="sensor-label">Air Pressure</p>
                     <p class="sensor-value" id="pressure">-- hPa</p>
@@ -131,7 +175,7 @@
                 <div class="sensor-card gas-card">
                     <div class="sensor-card-top">
                         <div class="sensor-icon">⌁</div>
-                        <span class="sensor-status">ACTIVE</span>
+                        <span class="sensor-status" id="gas_resistance-status">ACTIVE</span>
                     </div>
                     <p class="sensor-label">Gas Resistance</p>
                     <p class="sensor-value" id="gas_resistance">-- Ω</p>
@@ -141,7 +185,7 @@
                 <div class="sensor-card tvoc-card">
                     <div class="sensor-card-top">
                         <div class="sensor-icon">✧</div>
-                        <span class="sensor-status">ACTIVE</span>
+                        <span class="sensor-status" id="tvoc-status">ACTIVE</span>
                     </div>
                     <p class="sensor-label">TVOC</p>
                     <p class="sensor-value" id="tvoc">--</p>
@@ -151,7 +195,7 @@
                 <div class="sensor-card formaldehyde-card">
                     <div class="sensor-card-top">
                         <div class="sensor-icon">◇</div>
-                        <span class="sensor-status">ACTIVE</span>
+                        <span class="sensor-status" id="formaldehyde-status">ACTIVE</span>
                     </div>
                     <p class="sensor-label">Formaldehyde</p>
                     <p class="sensor-value" id="formaldehyde">--</p>
@@ -161,10 +205,10 @@
                 <div class="sensor-card co2-card">
                     <div class="sensor-card-top">
                         <div class="sensor-icon">◎</div>
-                        <span class="sensor-status">ACTIVE</span>
+                        <span class="sensor-status" id="co2-status">ACTIVE</span>
                     </div>
-                    <p class="sensor-label">CO₂ Level</p>
-                    <p class="sensor-value" id="co2">--</p>
+                    <p class="sensor-label">CO₂ / eCO₂</p>
+                    <p class="sensor-value" id="co2">-- ppm</p>
                     <p class="sensor-source" id="co2_type">Awaiting sensor verification</p>
                 </div>
 
@@ -175,10 +219,9 @@
 
             <div class="section-title">
                 <div>
-                    <h2>Historical Analytics</h2>
-                    <p>Track environmental changes over time</p>
+                    <h2>Historical Trends</h2>
+                    <p>Temperature and humidity</p>
                 </div>
-                <span class="section-tag">SENSOR HISTORY</span>
             </div>
 
             <div class="charts-grid">
@@ -224,6 +267,156 @@
         let temperatureChart;
         let humidityChart;
 
+        const measurementLabels = {
+            temperature: "Temperature",
+            humidity: "Humidity",
+            pressure: "Air pressure",
+            gas_resistance: "Gas resistance",
+            tvoc: "TVOC",
+            formaldehyde: "Formaldehyde",
+            co2: "CO₂ / eCO₂"
+        };
+        const sensorFields = [
+            "temperature",
+            "humidity",
+            "pressure",
+            "gas_resistance",
+            "tvoc",
+            "formaldehyde",
+            "co2"
+        ];
+
+        function updateSensorAvailability(reading) {
+            sensorFields.forEach(field => {
+                const available = reading && reading[field] !== null && reading[field] !== undefined;
+                const indicator = document.getElementById(`${field}-status`);
+                indicator.textContent = available ? "ACTIVE" : "UNAVAILABLE";
+                indicator.classList.toggle("sensor-unavailable", !available);
+            });
+        }
+
+        function addText(parent, tag, className, text) {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            element.textContent = text;
+            parent.appendChild(element);
+            return element;
+        }
+
+        function loadAirQuality() {
+            fetch("/api/air-quality")
+                .then(response => {
+                    if (!response.ok) throw new Error("Could not retrieve air-quality assessment");
+                    return response.json();
+                })
+                .then(data => {
+                    const panel = document.getElementById("air-quality-panel");
+                    panel.style.setProperty("--assessment-color", data.color);
+                    document.getElementById("air-quality-score").textContent =
+                        data.score === null ? "--" : data.score;
+                    const status = document.getElementById("air-quality-status");
+                    status.textContent = data.status;
+                    status.style.color = data.color;
+                    document.getElementById("air-quality-summary").textContent = data.summary;
+                    const coverage = document.getElementById("air-quality-coverage");
+                    coverage.hidden = !data.coverage.limited;
+                    coverage.textContent = data.coverage.limited
+                        ? `Limited data · ${data.coverage.available_scored_measurements}/${data.coverage.total_scored_measurements} indicators`
+                        : "";
+                    document.getElementById("air-quality-score-note").textContent =
+                        data.score_explanation + (data.coverage.limited
+                            ? ` Assessment coverage: ${data.coverage.available_scored_measurements} of ${data.coverage.total_scored_measurements} scored measurements are available.`
+                            : "");
+                    const warning = data.warnings[0];
+                    document.getElementById("air-quality-warning").textContent =
+                        warning ? warning.message : "No current warnings.";
+                    document.getElementById("air-quality-updated").textContent =
+                        data.timestamp ? `Updated ${new Date(data.timestamp + "Z").toLocaleString()}` : "No readings have been collected yet.";
+
+                    const recommendations = document.getElementById("air-quality-recommendations");
+                    const recommendationCard = document.getElementById("air-quality-recommendations-card");
+                    recommendationCard.hidden = data.recommendations.length === 0;
+                    document.getElementById("air-quality-details").classList.toggle(
+                        "has-recommendations",
+                        data.recommendations.length > 0
+                    );
+                    recommendations.replaceChildren();
+                    data.recommendations.forEach(item => {
+                        const entry = addText(recommendations, "li", "recommendation-item", "");
+                        addText(entry, "strong", "", `${measurementLabels[item.measurement]} · ${item.title}`);
+                        addText(entry, "span", "", item.text);
+                    });
+
+                    const insights = document.getElementById("air-quality-measurements");
+                    insights.replaceChildren();
+                    let visibleInsights = 0;
+                    Object.entries(data.measurements).forEach(([key, item]) => {
+                        if (!["elevated", "concerning", "unavailable", "unverified"].includes(item.status)) {
+                            return;
+                        }
+                        visibleInsights += 1;
+                        const entry = addText(insights, "article", `measurement-insight status-${item.status}`, "");
+                        const title = measurementLabels[key] || key;
+                        const reading = item.value === null || item.value === undefined
+                            ? "Unavailable"
+                            : `${item.value} ${item.unit}`;
+                        const typeLabel = key === "co2" && item.measurement_type === "estimated"
+                            ? " · estimated eCO₂"
+                            : key === "co2" && item.measurement_type === "actual"
+                                ? " · actual CO₂"
+                                : "";
+                        addText(entry, "div", "measurement-heading", `${title}${typeLabel}`);
+                        addText(entry, "div", "measurement-reading", reading);
+                        addText(entry, "span", "measurement-status", item.status.replaceAll("_", " "));
+                        addText(entry, "p", "measurement-explanation",
+                            item.warning || "This sensor reading is unavailable.");
+                    });
+                    if (visibleInsights === 0) {
+                        addText(insights, "p", "insight-empty", "No readings need attention.");
+                    }
+
+                    const trendNote = document.getElementById("air-quality-trend-note");
+                    trendNote.textContent = data.historical.available
+                        ? "Compared with previous readings."
+                        : "More readings are needed for trends.";
+                    const trends = document.getElementById("air-quality-trends");
+                    trends.replaceChildren();
+                    data.historical.trends.forEach(item => {
+                        const entry = addText(trends, "div", "trend-item", "");
+                        addText(entry, "strong", "", item.label);
+                        addText(entry, "span", "", `${item.direction} · ${item.previous_average} → ${item.recent_average} ${item.unit}`);
+                    });
+                    const recurring = document.getElementById("air-quality-recurring");
+                    recurring.replaceChildren();
+                    data.historical.recurring_issues.forEach(item => {
+                        addText(
+                            recurring,
+                            "p",
+                            "recurring-issue",
+                            `${measurementLabels[item.measurement] || item.measurement}: flagged ${item.affected_readings}/${item.readings_checked} recent readings.`
+                        );
+                    });
+
+                    const sources = document.getElementById("air-quality-sources");
+                    sources.replaceChildren();
+                    data.sources.forEach(source => {
+                        const item = addText(sources, "li", "", "");
+                        const link = addText(item, "a", "", source.name);
+                        link.href = source.url;
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                        addText(item, "span", "", ` — ${source.note}`);
+                    });
+                })
+                .catch(error => {
+                    console.error("Error loading air-quality assessment:", error);
+                    document.getElementById("air-quality-summary").textContent =
+                        "Unable to retrieve the air-quality assessment.";
+                    document.getElementById("air-quality-warning").textContent =
+                        "Check the dashboard connection and try again.";
+                });
+        }
+
         async function loadReadings() {
 
             try {
@@ -237,17 +430,26 @@
                 const reading = await response.json();
 
                 if (reading.message) {
+                    updateSensorAvailability(null);
                     document.getElementById("last_updated").innerText = "No readings available yet";
                     return;
                 }
 
-                document.getElementById("temperature").innerText = reading.temperature + " °C";
-                document.getElementById("humidity").innerText = reading.humidity + " %";
-                document.getElementById("pressure").innerText = reading.pressure + " hPa";
-                document.getElementById("gas_resistance").innerText = reading.gas_resistance + " Ω";
-                document.getElementById("tvoc").innerText = reading.tvoc ?? "Not available";
-                document.getElementById("formaldehyde").innerText = reading.formaldehyde ?? "Not available";
-                document.getElementById("co2").innerText = reading.co2 ?? "Not available";
+                updateSensorAvailability(reading);
+                document.getElementById("temperature").innerText =
+                    reading.temperature === null ? "Not available" : reading.temperature + " °C";
+                document.getElementById("humidity").innerText =
+                    reading.humidity === null ? "Not available" : reading.humidity + " %";
+                document.getElementById("pressure").innerText =
+                    reading.pressure === null ? "Not available" : reading.pressure + " hPa";
+                document.getElementById("gas_resistance").innerText =
+                    reading.gas_resistance === null ? "Not available" : reading.gas_resistance + " Ω";
+                document.getElementById("tvoc").innerText =
+                    reading.tvoc === null ? "Not available" : reading.tvoc + " mg/m³";
+                document.getElementById("formaldehyde").innerText =
+                    reading.formaldehyde === null ? "Not available" : reading.formaldehyde + " ppb";
+                document.getElementById("co2").innerText =
+                    reading.co2 === null ? "Not available" : reading.co2 + " ppm";
 
                 let co2Description = "CO₂ type not verified";
 
@@ -265,6 +467,7 @@
             } catch (error) {
 
                 console.log("Error loading readings:", error);
+                updateSensorAvailability(null);
 
                 document.getElementById("last_updated").innerText =
                     "Unable to retrieve readings";
@@ -396,10 +599,12 @@
 
         loadReadings();
         loadHistory();
+        loadAirQuality();
 
         setInterval(() => {
             loadReadings();
             loadHistory();
+            loadAirQuality();
         }, 5000);
 
     </script>
