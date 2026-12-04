@@ -1,4 +1,6 @@
 import os
+import asyncio
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends, Request, Form, HTTPException
 from fastapi.responses import FileResponse, RedirectResponse
@@ -9,8 +11,9 @@ from starlette.middleware.sessions import SessionMiddleware
 from dotenv import load_dotenv
 from pwdlib import PasswordHash
 
-from app.database import engine, Base, get_db
+from app.database import engine, Base, get_db, SessionLocal
 from app import models
+from app.sensor.bme680 import BME680Sensor
 
 
 load_dotenv()
@@ -27,11 +30,68 @@ password_hash = PasswordHash.recommended()
 
 Base.metadata.create_all(bind=engine)
 
+
+async def collect_sensor_readings():
+    sensor = None
+
+    while True:
+        db = None
+
+        try:
+            if sensor is None:
+                sensor = await asyncio.to_thread(BME680Sensor)
+
+            reading = await asyncio.to_thread(sensor.read_sensor)
+
+            db = SessionLocal()
+
+            new_reading = models.SensorReading(
+                temperature=reading["temperature"],
+                humidity=reading["humidity"],
+                pressure=reading["pressure"],
+                gas_resistance=reading["gas_resistance"],
+                tvoc=None,
+                formaldehyde=None,
+                co2=None,
+                co2_type=None
+            )
+
+            db.add(new_reading)
+            db.commit()
+
+            print("SmartAir sensor reading saved:", reading)
+
+        except Exception as error:
+            print("Sensor reading error:", error)
+            sensor = None
+
+        finally:
+            if db is not None:
+                db.close()
+
+        await asyncio.sleep(10)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    sensor_task = asyncio.create_task(collect_sensor_readings())
+
+    yield
+
+    sensor_task.cancel()
+
+    try:
+        await sensor_task
+    except asyncio.CancelledError:
+        pass
+
+
 app = FastAPI(
     title="SmartAir",
     docs_url=None,
     redoc_url=None,
-    openapi_url=None
+    openapi_url=None,
+    lifespan=lifespan
 )
 
 app.add_middleware(
@@ -51,7 +111,7 @@ class SensorReadingCreate(BaseModel):
     humidity: float
     pressure: float
     gas_resistance: float
-    tvoc: float
+    tvoc: float | None = None
     formaldehyde: float | None = None
     co2: float | None = None
     co2_type: int | None = None
