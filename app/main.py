@@ -16,7 +16,7 @@ from app import models
 from app.air_quality import CO2_TYPE_ESTIMATED, assess_air_quality
 from app.sensor.bme680 import BME680Sensor
 from app.sensor.tvoc import TVOCSensor
-
+from app.mqtt_publisher import publish_reading, disconnect_mqtt
 
 load_dotenv()
 
@@ -71,6 +71,24 @@ async def collect_sensor_readings():
             db.add(new_reading)
             db.commit()
 
+            aws_reading = {
+                "device": "SmartAir-RaspberryPi",
+                "temperature": new_reading.temperature,
+                "humidity": new_reading.humidity,
+                "pressure": new_reading.pressure,
+                "gas_resistance": new_reading.gas_resistance,
+                "tvoc": new_reading.tvoc,
+                "formaldehyde": new_reading.formaldehyde,
+                "co2": new_reading.co2,
+                "co2_type": "estimated",
+                "timestamp": new_reading.timestamp.isoformat()
+            }
+
+            try:
+                await asyncio.to_thread(publish_reading, aws_reading)
+            except Exception as mqtt_error:
+                print("AWS publishing error:", mqtt_error)
+
             print("SmartAir readings saved:")
             print("BME680:", bme_reading)
             print("TVOC:", tvoc_reading)
@@ -112,6 +130,8 @@ async def lifespan(app: FastAPI):
         await sensor_task
     except asyncio.CancelledError:
         pass
+
+    disconnect_mqtt()
 
 
 app = FastAPI(
