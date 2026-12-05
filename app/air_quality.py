@@ -198,13 +198,25 @@ def _assess_measurements(reading):
     temperature = reading.get("temperature")
     pressure = reading.get("pressure")
     gas_resistance = reading.get("gas_resistance")
+    if temperature is None:
+        temperature_assessment = _measurement(
+            None, "°C", "unavailable", "The temperature reading is unavailable."
+        )
+    elif 18 <= temperature <= 24:
+        temperature_assessment = _measurement(
+            temperature, "°C", "normal", "Within the dashboard's general 18–24°C room-comfort band. Personal comfort can vary."
+        )
+    elif 16 <= temperature < 18 or 24 < temperature <= 27:
+        temperature_assessment = _measurement(
+            temperature, "°C", "elevated", "Outside the dashboard's general 18–24°C room-comfort band. Consider adjusting heating or ventilation for comfort."
+        )
+    else:
+        temperature_assessment = _measurement(
+            temperature, "°C", "concerning", "Well outside the dashboard's general 18–24°C room-comfort band. Check room heating, cooling and sensor placement."
+        )
+
     measurements = {
-        "temperature": _measurement(
-            temperature,
-            "°C",
-            "informational" if temperature is not None else "unavailable",
-            "Temperature is reported for room context; a comfort target depends on occupants and use.",
-        ),
+        "temperature": temperature_assessment,
         "humidity": humidity_assessment,
         "pressure": _measurement(
             pressure,
@@ -223,6 +235,44 @@ def _assess_measurements(reading):
         "co2": co2_assessment,
     }
     return measurements
+
+
+def calculate_co2_score(reading):
+    """Return a separate 0-100 screening score for verified estimated CO2."""
+    co2 = reading.get("co2")
+    co2_type = reading.get("co2_type")
+
+    if co2 is None or co2_type != CO2_TYPE_ESTIMATED:
+        return {
+            "score": None,
+            "status": "Unavailable",
+            "value": co2,
+            "unit": "ppm",
+            "measurement_type": "estimated",
+            "message": "A verified eCO2 reading is required for this estimate.",
+        }
+
+    if co2 < 600:
+        score, status = 100, "Excellent"
+    elif co2 < 800:
+        score, status = 90, "Good"
+    elif co2 < 1000:
+        score, status = 75, "Moderate"
+    elif co2 < 1500:
+        score, status = 50, "Poor"
+    elif co2 < 2000:
+        score, status = 25, "Very Poor"
+    else:
+        score, status = 10, "Critical"
+
+    return {
+        "score": score,
+        "status": status,
+        "value": co2,
+        "unit": "ppm",
+        "measurement_type": "estimated",
+        "message": "This is sensor-estimated equivalent CO2 (eCO2), not a direct CO2 measurement. The score uses application-defined screening bands.",
+    }
 
 
 def _metric_value(reading, metric):
@@ -445,9 +495,11 @@ def assess_air_quality(reading, history=None):
     warning_rank = {"concerning": 0, "elevated": 1, "unverified": 2, "unavailable": 3}
     warnings.sort(key=lambda warning: warning_rank.get(warning["status"], 4))
     historical = _historical_analysis(history)
+    co2_score = calculate_co2_score(reading)
 
     return {
         "score": score,
+        "co2_score": co2_score,
         "status": status,
         "color": color,
         "summary": summary,

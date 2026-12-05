@@ -103,6 +103,20 @@
                 </div>
             </div>
 
+            <div class="co2-score-card" id="co2-score-card">
+                <div class="co2-score-copy">
+                    <p class="quality-eyebrow">ROOM eCO₂ SCORE</p>
+                    <h3><span id="co2-room-score">--</span><small> / 100</small></h3>
+                    <strong id="co2-room-status">Waiting for reading</strong>
+                    <p id="co2-room-message">A verified estimated CO₂ reading is needed for this score.</p>
+                </div>
+                <div class="co2-score-reading">
+                    <span>Current eCO₂</span>
+                    <strong id="co2-room-value">-- ppm</strong>
+                    <small>Sensor-estimated equivalent CO₂</small>
+                </div>
+            </div>
+
             <div id="air-quality-details" class="air-quality-details">
                 <section id="air-quality-recommendations-card" class="insight-card" hidden>
                     <h3>How to Improve Your Air Quality</h3>
@@ -149,6 +163,7 @@
                     </div>
                     <p class="sensor-label">Temperature</p>
                     <p class="sensor-value" id="temperature">-- °C</p>
+                    <p class="sensor-assessment" id="temperature-assessment">Waiting for assessment</p>
                     <p class="sensor-source">BME680 SENSOR</p>
                 </div>
 
@@ -159,6 +174,7 @@
                     </div>
                     <p class="sensor-label">Humidity</p>
                     <p class="sensor-value" id="humidity">-- %</p>
+                    <p class="sensor-assessment" id="humidity-assessment">Waiting for assessment</p>
                     <p class="sensor-source">BME680 SENSOR</p>
                 </div>
 
@@ -169,6 +185,7 @@
                     </div>
                     <p class="sensor-label">Air Pressure</p>
                     <p class="sensor-value" id="pressure">-- hPa</p>
+                    <p class="sensor-assessment" id="pressure-assessment">Waiting for assessment</p>
                     <p class="sensor-source">BME680 SENSOR</p>
                 </div>
 
@@ -179,6 +196,7 @@
                     </div>
                     <p class="sensor-label">Gas Resistance</p>
                     <p class="sensor-value" id="gas_resistance">-- Ω</p>
+                    <p class="sensor-assessment" id="gas_resistance-assessment">Waiting for assessment</p>
                     <p class="sensor-source">BME680 SENSOR</p>
                 </div>
 
@@ -189,6 +207,7 @@
                     </div>
                     <p class="sensor-label">TVOC</p>
                     <p class="sensor-value" id="tvoc">--</p>
+                    <p class="sensor-assessment" id="tvoc-assessment">Waiting for assessment</p>
                     <p class="sensor-source">TVOC SENSOR</p>
                 </div>
 
@@ -199,6 +218,7 @@
                     </div>
                     <p class="sensor-label">Formaldehyde</p>
                     <p class="sensor-value" id="formaldehyde">--</p>
+                    <p class="sensor-assessment" id="formaldehyde-assessment">Waiting for assessment</p>
                     <p class="sensor-source">TVOC SENSOR</p>
                 </div>
 
@@ -209,6 +229,7 @@
                     </div>
                     <p class="sensor-label">CO₂ / eCO₂</p>
                     <p class="sensor-value" id="co2">-- ppm</p>
+                    <p class="sensor-assessment" id="co2-assessment">Waiting for assessment</p>
                     <p class="sensor-source" id="co2_type">Awaiting sensor verification</p>
                 </div>
 
@@ -303,6 +324,54 @@
             return element;
         }
 
+        const statusLabels = {
+            normal: "Good",
+            elevated: "Moderate",
+            concerning: "Needs attention",
+            informational: "Context only",
+            unavailable: "Unavailable",
+            unverified: "Unverified",
+            not_assessed: "Not assessed"
+        };
+
+        function updateMeasurementAssessments(measurements) {
+            Object.entries(measurements).forEach(([key, item]) => {
+                const target = document.getElementById(`${key}-assessment`);
+                if (!target) return;
+                const label = statusLabels[item.status] || item.status;
+                target.textContent = `${label} · ${item.explanation}`;
+                target.className = `sensor-assessment status-${item.status}`;
+                if (item.warning) target.title = item.warning;
+                else target.removeAttribute("title");
+            });
+        }
+
+        function updateCo2Score(co2Score) {
+            const score = document.getElementById("co2-room-score");
+            const status = document.getElementById("co2-room-status");
+            const value = document.getElementById("co2-room-value");
+            const message = document.getElementById("co2-room-message");
+            const card = document.getElementById("co2-score-card");
+
+            score.textContent = co2Score.score === null ? "--" : co2Score.score;
+            status.textContent = co2Score.status;
+            value.textContent = co2Score.value === null ? "-- ppm" : `${co2Score.value} ppm`;
+            message.textContent = co2Score.message;
+
+            const colours = {
+                Excellent: "#39d98a",
+                Good: "#a3e635",
+                Moderate: "#facc15",
+                Poor: "#fb923c",
+                "Very Poor": "#f87171",
+                Critical: "#ef4444",
+                Unavailable: "#8290a5"
+            };
+            const colour = colours[co2Score.status] || colours.Unavailable;
+            card.style.setProperty("--co2-score-color", colour);
+            status.style.color = colour;
+        }
+
         function loadAirQuality() {
             fetch("/api/air-quality")
                 .then(response => {
@@ -311,6 +380,8 @@
                 })
                 .then(data => {
                     const panel = document.getElementById("air-quality-panel");
+                    updateCo2Score(data.co2_score);
+                    updateMeasurementAssessments(data.measurements);
                     panel.style.setProperty("--assessment-color", data.color);
                     document.getElementById("air-quality-score").textContent =
                         data.score === null ? "--" : data.score;
