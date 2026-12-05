@@ -1,5 +1,9 @@
 # SahilSmartAir
 
+## Accessible GitHub link
+
+https://github.com/sahilsam05/SahilSmartAir/
+
 ## About the Project
 
 SmartAir is an individual IoT project I am developing as part of my Software Development course at Dundalk Institute of Technology.
@@ -108,5 +112,8 @@ Run the focused assessment tests with:
 ```bash
 python -m unittest test_air_quality
 ```
+
+
+
 
 To try it with the Raspberry Pi's real readings, start the existing FastAPI application as usual, sign in to the dashboard, and leave the sensor collector running. New Waveshare readings are stored with their verified eCO₂ type; the overview refreshes from the authenticated endpoint, and trend comparisons become available after sufficient historical samples have been collected. No sample readings need to be inserted manually. Older rows with an unverified CO₂ type are displayed as unverified rather than treated as measured CO₂.
