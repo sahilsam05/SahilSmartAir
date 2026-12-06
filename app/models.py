@@ -1,7 +1,8 @@
-from sqlalchemy import Column, Integer, Float, DateTime
+from sqlalchemy import Column, Integer, Float, DateTime, String
 from datetime import datetime
 
 from app.database import Base
+
 
 class SensorReading(Base):
 
@@ -21,3 +22,16 @@ class SensorReading(Base):
     co2_type = Column(Integer)
 
     timestamp = Column(DateTime, default=datetime.utcnow)
+
+
+class User(Base):
+
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    username = Column(String(50), unique=True, nullable=False, index=True)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(20), default="viewer", nullable=False)
+
+    created_at = Column(DateTime, default=datetime.utcnow)

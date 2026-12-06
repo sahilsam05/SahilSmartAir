@@ -1,0 +1,101 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartAir | Create Account</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body class="login-page">
+
+    <main class="login-container">
+
+        <section class="login-card">
+
+            <div class="login-brand">
+                <div class="login-brand-icon">S</div>
+                <span>Smart<span>Air</span></span>
+            </div>
+
+            <div class="login-status">
+                <span class="status-dot"></span>
+                CREATE ACCOUNT
+            </div>
+
+            <div class="login-heading">
+                <h1>Join SmartAir.</h1>
+                <p>Create an account to monitor your room's air quality.</p>
+            </div>
+
+            <form action="/register" method="POST">
+
+                <div class="login-input-group">
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Choose a username"
+                        minlength="3"
+                        maxlength="50"
+                        autocomplete="username"
+                        required
+                    >
+                </div>
+
+                <div class="login-input-group">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        minlength="12"
+                        autocomplete="new-password"
+                        required
+                    >
+                </div>
+
+                <div class="login-input-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        placeholder="Confirm your password"
+                        minlength="12"
+                        autocomplete="new-password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="login-button">
+                    Create Account
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <div class="login-register">
+                <p>Already have an account?</p>
+                <a href="/login">Sign in →</a>
+            </div>
+
+            <div class="login-security">
+                <span>🔒</span>
+                Secure SmartAir access
+            </div>
+
+        </section>
+
+        <footer class="login-footer">
+            SMARTAIR MONITORING SYSTEM <span>•</span> ROOM ENVIRONMENT INTELLIGENCE
+        </footer>
+
+    </main>
+
+</body>
+</html>
+```

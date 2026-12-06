@@ -1,5 +1,6 @@
 import os
 import asyncio
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends, Request, Form, HTTPException
@@ -7,6 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from starlette.middleware.sessions import SessionMiddleware
 from dotenv import load_dotenv
 from pwdlib import PasswordHash
@@ -14,16 +16,19 @@ from pwdlib import PasswordHash
 from app.database import engine, Base, get_db, SessionLocal
 from app import models
 from app.air_quality import CO2_TYPE_ESTIMATED, assess_air_quality
-from app.sensor.bme680 import BME680Sensor
-from app.sensor.tvoc import TVOCSensor
-from app.mqtt_publisher import publish_reading, disconnect_mqtt
 
 load_dotenv()
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME")
 ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH")
-SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
+SESSION_COOKIE_SECURE = os.getenv(
+    "SESSION_COOKIE_SECURE", "false"
+).lower() == "true"
+
+RUN_SENSOR_COLLECTOR = os.getenv(
+    "RUN_SENSOR_COLLECTOR", "true"
+).lower() == "true"
 
 if not SECRET_KEY or not ADMIN_USERNAME or not ADMIN_PASSWORD_HASH:
     raise ValueError("Missing login settings in .env file")
@@ -34,6 +39,10 @@ Base.metadata.create_all(bind=engine)
 
 
 async def collect_sensor_readings():
+    from app.sensor.bme680 import BME680Sensor
+    from app.sensor.tvoc import TVOCSensor
+    from app.mqtt_publisher import publish_reading
+
     bme_sensor = None
     tvoc_sensor = None
 
@@ -85,7 +94,9 @@ async def collect_sensor_readings():
             }
 
             try:
-                await asyncio.to_thread(publish_reading, aws_reading)
+                await asyncio.to_thread(
+                    publish_reading, aws_reading
+                )
             except Exception as mqtt_error:
                 print("AWS publishing error:", mqtt_error)
 
@@ -120,18 +131,40 @@ async def collect_sensor_readings():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    sensor_task = asyncio.create_task(collect_sensor_readings())
+    sensor_task = None
 
-    yield
+    if RUN_SENSOR_COLLECTOR:
+        print("Starting Raspberry Pi sensor collector")
+        sensor_task = asyncio.create_task(
+            collect_sensor_readings()
+        )
+    else:
+        print("Starting AWS MQTT cloud subscriber")
 
-    sensor_task.cancel()
+        from app.mqtt_subscriber import start_subscriber
+
+        await asyncio.to_thread(start_subscriber)
 
     try:
-        await sensor_task
-    except asyncio.CancelledError:
-        pass
+        yield
 
-    disconnect_mqtt()
+    finally:
+        if sensor_task is not None:
+            sensor_task.cancel()
+
+            try:
+                await sensor_task
+            except asyncio.CancelledError:
+                pass
+
+            from app.mqtt_publisher import disconnect_mqtt
+
+            disconnect_mqtt()
+
+        else:
+            from app.mqtt_subscriber import stop_subscriber
+
+            await asyncio.to_thread(stop_subscriber)
 
 
 app = FastAPI(
@@ -151,7 +184,11 @@ app.add_middleware(
     https_only=SESSION_COOKIE_SECURE
 )
 
-app.mount("/static", StaticFiles(directory="app/static"), name="static")
+app.mount(
+    "/static",
+    StaticFiles(directory="app/static"),
+    name="static"
+)
 
 
 class SensorReadingCreate(BaseModel):
@@ -165,9 +202,22 @@ class SensorReadingCreate(BaseModel):
     co2_type: int | None = None
 
 
+def require_user(request: Request):
+    if not request.session.get("user_id") and not request.session.get(
+        "admin_logged_in"
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Login required"
+        )
+
+
 def require_admin(request: Request):
     if not request.session.get("admin_logged_in"):
-        raise HTTPException(status_code=401, detail="Login required")
+        raise HTTPException(
+            status_code=403,
+            detail="Administrator access required"
+        )
 
 
 @app.get("/login")
@@ -175,21 +225,102 @@ def login_page():
     return FileResponse("app/templates/login.html")
 
 
+@app.get("/register")
+def register_page():
+    return FileResponse("app/templates/register.html")
+
+
+@app.post("/register")
+def register(
+    username: str = Form(...),
+    password: str = Form(...),
+    confirm_password: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    username = username.strip()
+
+    if not re.fullmatch(r"[a-zA-Z0-9_.-]{3,50}", username):
+        raise HTTPException(
+            status_code=400,
+            detail="Username must be 3-50 characters and use only letters, numbers, dots, underscores or hyphens."
+        )
+
+    if len(password) < 12 or len(password) > 128:
+        raise HTTPException(
+            status_code=400,
+            detail="Password must be between 12 and 128 characters."
+        )
+
+    if password != confirm_password:
+        raise HTTPException(
+            status_code=400,
+            detail="Passwords do not match."
+        )
+
+    existing_user = db.query(models.User).filter(
+        models.User.username == username
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=400,
+            detail="Username is unavailable."
+        )
+
+    new_user = models.User(
+        username=username,
+        password_hash=password_hash.hash(password),
+        role="viewer"
+    )
+
+    db.add(new_user)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=400,
+            detail="Username is unavailable."
+        )
+
+    return RedirectResponse(
+        "/login",
+        status_code=303
+    )
+
+
 @app.post("/login")
 def login(
     request: Request,
     username: str = Form(...),
-    password: str = Form(...)
+    password: str = Form(...),
+    db: Session = Depends(get_db)
 ):
-    if username != ADMIN_USERNAME:
-        return FileResponse("app/templates/login.html", status_code=401)
+    if username == ADMIN_USERNAME:
+        if password_hash.verify(password, ADMIN_PASSWORD_HASH):
+            request.session.clear()
+            request.session["admin_logged_in"] = True
+            return RedirectResponse("/", status_code=303)
 
-    if not password_hash.verify(password, ADMIN_PASSWORD_HASH):
-        return FileResponse("app/templates/login.html", status_code=401)
+    user = db.query(models.User).filter(
+        models.User.username == username.strip()
+    ).first()
 
-    request.session["admin_logged_in"] = True
+    if user and password_hash.verify(
+        password, user.password_hash
+    ):
+        request.session.clear()
+        request.session["user_id"] = user.id
+        request.session["username"] = user.username
+        request.session["role"] = user.role
 
-    return RedirectResponse("/", status_code=303)
+        return RedirectResponse("/", status_code=303)
+
+    return FileResponse(
+        "app/templates/login.html",
+        status_code=401
+    )
 
 
 @app.post("/logout")
@@ -200,14 +331,16 @@ def logout(request: Request):
 
 @app.get("/")
 def home(request: Request):
-    if not request.session.get("admin_logged_in"):
+    if not request.session.get("user_id") and not request.session.get(
+        "admin_logged_in"
+    ):
         return RedirectResponse("/login")
 
     return FileResponse("app/templates/index.html")
 
 
 @app.get("/health")
-def health_check(admin: None = Depends(require_admin)):
+def health_check(user: None = Depends(require_user)):
     return {"status": "SmartAir is running"}
 
 
@@ -241,7 +374,7 @@ def create_reading(
 @app.get("/api/readings")
 def get_readings(
     db: Session = Depends(get_db),
-    admin: None = Depends(require_admin)
+    user: None = Depends(require_user)
 ):
     readings = db.query(models.SensorReading).order_by(
         models.SensorReading.timestamp.desc()
@@ -267,7 +400,7 @@ def get_readings(
 @app.get("/api/readings/latest")
 def get_latest_reading(
     db: Session = Depends(get_db),
-    admin: None = Depends(require_admin)
+    user: None = Depends(require_user)
 ):
     reading = db.query(models.SensorReading).order_by(
         models.SensorReading.timestamp.desc()
@@ -293,7 +426,7 @@ def get_latest_reading(
 @app.get("/api/air-quality")
 def get_air_quality_assessment(
     db: Session = Depends(get_db),
-    admin: None = Depends(require_admin)
+    user: None = Depends(require_user)
 ):
     readings = db.query(models.SensorReading).order_by(
         models.SensorReading.timestamp.desc()
@@ -321,6 +454,14 @@ def get_air_quality_assessment(
         "co2": None,
         "co2_type": None,
     }
-    assessment = assess_air_quality(current, [as_dict(item) for item in readings])
-    assessment["timestamp"] = readings[0].timestamp if readings else None
+
+    assessment = assess_air_quality(
+        current,
+        [as_dict(item) for item in readings]
+    )
+
+    assessment["timestamp"] = (
+        readings[0].timestamp if readings else None
+    )
+
     return assessment

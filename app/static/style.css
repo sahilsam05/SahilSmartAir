@@ -1432,3 +1432,24 @@ a {
     .co2-score-card { transition: none; }
     .co2-score-card:hover { transform: none; }
 }
+.login-register {
+    margin-top: 22px;
+    text-align: center;
+}
+
+.login-register p {
+    margin: 0 0 7px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.login-register a {
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-register a:hover {
+    text-decoration: underline;
+}
